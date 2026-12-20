@@ -1,7 +1,8 @@
 import "server-only";
 
 export async function generateOllamaResponse(
-  question: string
+  question: string,
+  history: { role: "user" | "assistant"; content: string }[] = []
 ): Promise<string> {
   const response = await fetch(
     "http://localhost:11434/api/chat",
@@ -60,10 +61,11 @@ Avoid unnecessary technical jargon.
 Focus on helping customers solve business problems.
 Represent Songoli AI professionally.`,
           },
-          {
-            role: "user",
-            content: question,
-          },
+          ...history,
+{
+  role: "user",
+  content: question,
+},
         ],
         stream: false,
       }),

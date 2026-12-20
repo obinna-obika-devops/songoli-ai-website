@@ -1,17 +1,19 @@
 import "server-only";
 import { generateOllamaResponse } from "./ollama";
+import { generateAzureResponse } from "./azure";
 
 export async function generateAIResponse(
-  question: string
+  question: string,
+  history: { role: "user" | "assistant"; content: string }[] = []
 ): Promise<string> {
   const provider = process.env.AI_PROVIDER || "ollama";
 
   switch (provider) {
     case "ollama":
-      return generateOllamaResponse(question);
+      return generateOllamaResponse(question, history);
 
     case "azure":
-      throw new Error("Azure AI is not configured yet");
+      return generateAzureResponse(question);
 
     case "aws":
       throw new Error("AWS Bedrock is not configured yet");

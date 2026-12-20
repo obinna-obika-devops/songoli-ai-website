@@ -18,7 +18,38 @@ export default function AIReceptionist() {
   ]);
 
   const bottomRef = useRef<HTMLDivElement>(null);
+const [memoryLoaded, setMemoryLoaded] = useState(false);
 
+useEffect(() => {
+  try {
+    const savedMessages = localStorage.getItem("songoli-chat");
+
+    if (savedMessages) {
+      const parsed = JSON.parse(savedMessages);
+
+      if (Array.isArray(parsed)) {
+        setMessages(parsed);
+      }
+    }
+  } catch (error) {
+    console.error("Failed to load chat memory:", error);
+  } finally {
+    setMemoryLoaded(true);
+  }
+}, []);
+
+useEffect(() => {
+  if (memoryLoaded) {
+    try {
+      localStorage.setItem(
+        "songoli-chat",
+        JSON.stringify(messages.slice(-20))
+      );
+    } catch (error) {
+      console.error("Failed to save chat memory:", error);
+    }
+  }
+}, [messages, memoryLoaded]);
   useEffect(() => {
     if (isOpen) {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -42,8 +73,12 @@ export default function AIReceptionist() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
+              body: JSON.stringify({
           message: question,
+          history: messages.slice(-20).map((message) => ({
+            role: message.role,
+            content: message.text,
+          })),
         }),
       });
 
@@ -82,14 +117,38 @@ export default function AIReceptionist() {
                 Virtual Receptionist · Demo
               </p>
             </div>
+<div className="flex items-center gap-3">
+  <button
+    type="button"
+    onClick={() => {
+      if (!window.confirm("Clear your conversation history?")) return;
 
-            <button
-              onClick={() => setIsOpen(false)}
-              aria-label="Close chat"
-              className="text-2xl"
-            >
-              ×
-            </button>
+      localStorage.removeItem("songoli-chat");
+
+      setMessages([
+        {
+          role: "assistant",
+          text: "Hello! Welcome to Songoli AI. I am your virtual receptionist. How can I help you today?",
+        },
+      ]);
+
+      setInput("");
+    }}
+    className="text-xs text-white hover:underline"
+  >
+    Clear Chat
+  </button>
+
+  <button
+    type="button"
+    onClick={() => setIsOpen(false)}
+    aria-label="Close chat"
+    className="text-2xl"
+  >
+    ×
+  </button>
+</div>
+            
           </header>
 
           <div
