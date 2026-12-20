@@ -19,7 +19,66 @@ export default function AIReceptionist() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
 const [memoryLoaded, setMemoryLoaded] = useState(false);
+const [showConsultation, setShowConsultation] = useState(false);
 
+const [leadForm, setLeadForm] = useState({
+  name: "",
+  email: "",
+  company: "",
+  phone: "",
+  service: "",
+  message: "",
+});
+
+const [isSubmitting, setIsSubmitting] = useState(false);
+
+const [submissionMessage, setSubmissionMessage] = useState("");
+async function submitConsultation() {
+  if (isSubmitting) return;
+
+  if (!leadForm.name.trim() || !leadForm.email.trim()) {
+    setSubmissionMessage("Please enter your name and email address.");
+    return;
+  }
+
+  setIsSubmitting(true);
+  setSubmissionMessage("");
+
+  try {
+    const response = await fetch("/api/leads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(leadForm),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error);
+    }
+
+    setSubmissionMessage(
+      "Thank you! Your consultation request has been received."
+    );
+
+    setLeadForm({
+      name: "",
+      email: "",
+      company: "",
+      phone: "",
+      service: "",
+      message: "",
+    });
+  } catch {
+    setSubmissionMessage(
+      "Unable to submit your request. Please try again."
+    );
+  } finally {
+    setIsSubmitting(false);
+  }
+}
 useEffect(() => {
   try {
     const savedMessages = localStorage.getItem("songoli-chat");
@@ -184,7 +243,14 @@ useEffect(() => {
               (question) => (
                 <button
                   key={question}
-                  onClick={() => sendMessage(question)}
+                  onClick={() => {
+  if (question === "Book consultation") {
+    setSubmissionMessage("");
+    setShowConsultation(true);
+  } else {
+    sendMessage(question);
+  }
+}}
                   className="rounded-full border border-[#168AFF] px-3 py-1 text-xs text-[#168AFF] hover:bg-white/10"
                 >
                   {question}
@@ -192,7 +258,98 @@ useEffect(() => {
               )
             )}
           </div>
+{showConsultation && (
+  <form
+    onSubmit={(event) => {
+      event.preventDefault();
+      submitConsultation();
+    }}
+    className="max-h-[300px] shrink-0 space-y-3 overflow-y-auto border-t border-white/10 bg-[#0B1A30] p-4"
+  >
+    <div className="flex items-center justify-between">
+      <h3 className="font-bold text-white">
+        Request a Consultation
+      </h3>
 
+      <button
+        type="button"
+        onClick={() => setShowConsultation(false)}
+        className="text-sm text-gray-400"
+      >
+        Cancel
+      </button>
+    </div>
+
+    {(["name", "email", "company", "phone"] as const).map(
+      (field) => (
+        <input
+          key={field}
+          aria-label={field}
+          type={field === "email" ? "email" : field === "phone" ? "tel" : "text"}
+          placeholder={field.charAt(0).toUpperCase() + field.slice(1)}
+          value={leadForm[field]}
+          required={field === "name" || field === "email"}
+          onChange={(event) =>
+            setLeadForm((previous) => ({
+              ...previous,
+              [field]: event.target.value,
+            }))
+          }
+          className="w-full rounded-lg bg-[#14243D] p-3 text-sm text-white"
+        />
+      )
+    )}
+
+    <select
+      aria-label="Select a service"
+      value={leadForm.service}
+      onChange={(event) =>
+        setLeadForm((previous) => ({
+          ...previous,
+          service: event.target.value,
+        }))
+      }
+      className="w-full rounded-lg bg-[#14243D] p-3 text-sm text-white"
+    >
+      <option value="">Select a service</option>
+      <option>Agentic AI</option>
+      <option>Business Automation</option>
+      <option>AI Virtual Receptionist</option>
+      <option>Cloud & DevOps</option>
+      <option>MLOps & LLMOps</option>
+      <option>AI Consulting</option>
+      <option>Other</option>
+    </select>
+
+    <textarea
+      aria-label="Business needs"
+      placeholder="Tell us about your business needs..."
+      value={leadForm.message}
+      onChange={(event) =>
+        setLeadForm((previous) => ({
+          ...previous,
+          message: event.target.value,
+        }))
+      }
+      rows={3}
+      className="w-full rounded-lg bg-[#14243D] p-3 text-sm text-white"
+    />
+
+    <button
+      type="submit"
+      disabled={isSubmitting}
+      className="w-full rounded-lg bg-[#168AFF] p-3 font-semibold text-white disabled:opacity-50"
+    >
+      {isSubmitting ? "Submitting..." : "Request Consultation"}
+    </button>
+
+    {submissionMessage && (
+      <p role="status" className="text-sm text-gray-200">
+        {submissionMessage}
+      </p>
+    )}
+  </form>
+)}
           <form
             onSubmit={(event) => {
               event.preventDefault();
