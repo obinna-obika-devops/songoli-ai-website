@@ -24,57 +24,7 @@ export default function AIReceptionist() {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, isOpen]);
-
-  function getResponse(question: string) {
-    const text = question.toLowerCase();
-    if (/founder|owner|owns|ows|ceo|who started|who founded/.test(text)) {
-      return "Songoli AI was founded by Obinna Obika, a technology professional with experience in DevOps, cloud engineering, artificial intelligence and business automation.";
-    }
-
-    if (/book|appointment|consultation|schedule/.test(text)) {
-      return "We would be happy to discuss your business needs. This is a demonstration, so live appointment booking is not yet available.";
-    }
-
-    if (/price|cost|pricing|quote/.test(text)) {
-      return "Our pricing depends on your business needs and project requirements. We can discuss a solution that fits your budget.";
-    }
-
-    if (/receptionist|chatbot/.test(text)) {
-      return "Our virtual receptionists are designed to answer customer questions, assist with appointment scheduling and support businesses around the clock.";
-    }
-
-    if (/cloud|devops|azure|aws/.test(text)) {
-      return "Songoli AI offers cloud infrastructure, DevOps automation, CI/CD, Kubernetes and infrastructure management solutions.";
-    }
-
-    if (/automation|workflow/.test(text)) {
-      return "We help businesses automate repetitive tasks, simplify workflows and reduce manual operations.";
-    }
-
-    if (/mlops|llmops|machine learning/.test(text)) {
-      return "We help businesses deploy, monitor and manage machine learning and generative AI systems.";
-    }
-
-    if (/service|offer|company/.test(text)) {
-      return "We offer Agentic AI, Business Automation, Cloud and DevOps, MLOps and LLMOps, AI Receptionists and AI Consulting.";
-    }
-
-    if (/contact|email|phone|human/.test(text)) {
-      return "Our live contact and consultation system is coming soon. Please explore our services in the meantime.";
-    }
-
-    if (/thank/.test(text)) {
-      return "You are welcome! Thank you for visiting Songoli AI.";
-    }
-
-    if (/\b(hello|hi|hey)\b/.test(text)) {
-      return "Hello! How can Songoli AI help your business today?";
-    }
-
-    return "I can help you learn about our services, automation, cloud solutions, pricing and consultations. What would you like to know?";
-  }
-
-  function sendMessage(value: string) {
+  async function sendMessage(value: string) {
     const question = value.trim();
 
     if (!question) return;
@@ -82,10 +32,40 @@ export default function AIReceptionist() {
     setMessages((previous) => [
       ...previous,
       { role: "user", text: question },
-      { role: "assistant", text: getResponse(question) },
     ]);
 
     setInput("");
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: question,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error);
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        { role: "assistant", text: data.reply },
+      ]);
+    } catch {
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          text: "I am temporarily unavailable. Please try again shortly.",
+        },
+      ]);
+    }
   }
 
   return (
